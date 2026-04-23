@@ -1,0 +1,111 @@
+Good — now you’re at the right stage to test your React 19 form properly using Vitest + Testing Library.
+
+Your component is already correct (state-based, controlled inputs) — so now we just add unit + UI tests.
+
+✅ 1. Install Testing Dependencies
+
+Run this once:
+
+npm install -D vitest @testing-library/react @testing-library/jest-dom jsdom
+✅ 2. Configure Vitest
+📁 vite.config.js
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  test: {
+    environment: "jsdom",
+    globals: true,
+  },
+});
+✅ 3. Create Test File
+📁 StudentForm.test.jsx
+import { render, screen, fireEvent } from "@testing-library/react";
+import StudentForm from "./StudentForm";
+import { describe, test, expect } from "vitest";
+
+describe("StudentForm", () => {
+
+  test("renders form fields", () => {
+    render(<StudentForm />);
+
+    expect(screen.getByPlaceholderText("First Name")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Last Name")).toBeInTheDocument();
+    expect(screen.getByText("Submit")).toBeInTheDocument();
+  });
+
+  test("shows validation errors on empty submit", () => {
+    render(<StudentForm />);
+
+    fireEvent.click(screen.getByText("Submit"));
+
+    expect(screen.getByText("First name required")).toBeInTheDocument();
+    expect(screen.getByText("Last name required")).toBeInTheDocument();
+    expect(screen.getByText("Select at least one course")).toBeInTheDocument();
+    expect(screen.getByText("Select place")).toBeInTheDocument();
+    expect(screen.getByText("Select qualification")).toBeInTheDocument();
+    expect(screen.getByText("Address required")).toBeInTheDocument();
+  });
+
+  test("submits form with valid data", () => {
+    render(<StudentForm />);
+
+    // Fill inputs
+    fireEvent.change(screen.getByPlaceholderText("First Name"), {
+      target: { value: "Srinadh" },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText("Last Name"), {
+      target: { value: "Kumar" },
+    });
+
+    fireEvent.click(screen.getByLabelText("DCA"));
+
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "Ongole" },
+    });
+
+    fireEvent.change(screen.getAllByRole("listbox")[0], {
+      target: {
+        options: [
+          { selected: true, value: "Degree" }
+        ],
+      },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText("Address"), {
+      target: { value: "Andhra Pradesh" },
+    });
+
+    fireEvent.click(screen.getByText("Submit"));
+
+    // Check result
+    expect(screen.getByText(/Srinadh Kumar/i)).toBeInTheDocument();
+    expect(screen.getByText(/DCA/)).toBeInTheDocument();
+    expect(screen.getByText(/Ongole/)).toBeInTheDocument();
+  });
+
+});
+⚠️ Important Fix (Your Component Needs This)
+
+Right now your labels are not properly linked → testing may fail.
+
+❌ Current:
+<label>DCA</label>
+✅ Fix:
+<label>
+  <input type="checkbox" value="DCA" onChange={handleChange} />
+  DCA
+</label>
+
+✔ You already did this correctly — good 👍
+
+✅ 4. Run Tests
+npm run test
+🚀 What You Just Achieved
+
+You now have:
+
+✔ Component testing
+✔ Validation testing
+✔ Form submission testing
+✔ React 19 + Vitest setup

@@ -1,0 +1,194 @@
+StudentForm.jsx
+
+import { useState } from "react";
+
+export default function StudentForm() {
+  const [form, setForm] = useState({
+    fname: "",
+    lname: "",
+    courses: [],
+    fees: "Cash",
+    place: "",
+    qualification: [],
+    address: "",
+  });
+
+  const [errors, setErrors] = useState({});
+  const [result, setResult] = useState(null);
+
+  // Handle input change
+  const handleChange = (e) => {
+    const { name, value, type, checked, options } = e.target;
+
+    if (type === "checkbox") {
+      let updated = [...form.courses];
+      if (checked) updated.push(value);
+      else updated = updated.filter((c) => c !== value);
+
+      setForm({ ...form, courses: updated });
+    } else if (type === "select-multiple") {
+      const values = Array.from(options)
+        .filter((o) => o.selected)
+        .map((o) => o.value);
+
+      setForm({ ...form, qualification: values });
+    } else {
+      setForm({ ...form, [name]: value });
+    }
+  };
+
+  // Validation
+  const validate = () => {
+    let err = {};
+
+    if (!form.fname) err.fname = "First name required";
+    else if (!/^[A-Za-z]+$/.test(form.fname))
+      err.fname = "Only alphabets allowed";
+
+    if (!form.lname) err.lname = "Last name required";
+    else if (!/^[A-Za-z]+$/.test(form.lname))
+      err.lname = "Only alphabets allowed";
+
+    if (form.courses.length === 0)
+      err.courses = "Select at least one course";
+
+    if (!form.place) err.place = "Select place";
+
+    if (form.qualification.length === 0)
+      err.qualification = "Select qualification";
+
+    if (!form.address) err.address = "Address required";
+
+    return err;
+  };
+
+  // Submit
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const err = validate();
+
+    if (Object.keys(err).length > 0) {
+      setErrors(err);
+      return;
+    }
+
+    setErrors({});
+    setResult(form);
+  };
+
+  return (
+    <div style={{ textAlign: "center" }}>
+      <h2>Student Registration Form</h2>
+
+      <form onSubmit={handleSubmit}>
+        <input
+          name="fname"
+          placeholder="First Name"
+          value={form.fname}
+          onChange={handleChange}
+        />
+        <div style={{ color: "red" }}>{errors.fname}</div>
+
+        <input
+          name="lname"
+          placeholder="Last Name"
+          value={form.lname}
+          onChange={handleChange}
+        />
+        <div style={{ color: "red" }}>{errors.lname}</div>
+
+        <h4>Courses</h4>
+        {["DCA", "Web Developer", "Web Designer"].map((c) => (
+          <label key={c}>
+            <input
+              type="checkbox"
+              value={c}
+              onChange={handleChange}
+            />
+            {c}
+          </label>
+        ))}
+        <div style={{ color: "red" }}>{errors.courses}</div>
+
+        <h4>Fees</h4>
+        {["Cash", "Cheque", "DD"].map((f) => (
+          <label key={f}>
+            <input
+              type="radio"
+              name="fees"
+              value={f}
+              checked={form.fees === f}
+              onChange={handleChange}
+            />
+            {f}
+          </label>
+        ))}
+
+        <br /><br />
+
+        <select name="place" value={form.place} onChange={handleChange}>
+          <option value="">Select Place</option>
+          <option>Ongole</option>
+          <option>Nellore</option>
+          <option>Guntur</option>
+          <option>Tirupathi</option>
+          <option>Gudur</option>
+          <option>Vijayawada</option>
+        </select>
+        <div style={{ color: "red" }}>{errors.place}</div>
+
+        <br /><br />
+
+        <select multiple onChange={handleChange}>
+          <option value="SSC">SSC</option>
+          <option value="Inter">Inter</option>
+          <option value="Degree">Degree</option>
+          <option value="PG">PG</option>
+          <option value="Diploma">Diploma</option>
+        </select>
+        <div style={{ color: "red" }}>{errors.qualification}</div>
+
+        <br /><br />
+
+        <textarea
+          name="address"
+          placeholder="Address"
+          value={form.address}
+          onChange={handleChange}
+        />
+        <div style={{ color: "red" }}>{errors.address}</div>
+
+        <br />
+
+        <button type="submit">Submit</button>
+        <button type="button" onClick={() => setResult(null)}>
+          Reset
+        </button>
+      </form>
+
+      {/* Result */}
+      {result && (
+        <div style={{ marginTop: "20px" }}>
+          <h3>Submitted Details</h3>
+          <p>Name: {result.fname} {result.lname}</p>
+          <p>Courses: {result.courses.join(", ")}</p>
+          <p>Fees: {result.fees}</p>
+          <p>Place: {result.place}</p>
+          <p>Qualification: {result.qualification.join(", ")}</p>
+          <p>Address: {result.address}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+App.jsx
+
+import StudentForm from "./StudentForm";
+
+function App() {
+  return <StudentForm />;
+}
+
+export default App;
