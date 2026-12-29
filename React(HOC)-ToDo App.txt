@@ -1,275 +1,208 @@
 ToDo App using React 19 and Higher-Order Components (HOC)
-Let's create a real-world React 19 ToDo Application using HOC for logging.
-We will use:
-	React 19
-	Vite
-	JavaScript (ES6+)
-	CSS
-	Higher-Order Component (withLogger)
-	React Hooks (useState, useEffect)
-1. Create React 19 project
-Open CMD or PowerShell:
-npm create vite@latest hoc-todo -- --template react
-cd hoc-todo
-npm install
-npm install react@19 react-dom@19
-code .
-Run the application:
-npm run dev
-2. Project structure
-Create the following files:
-hoc-todo/
-│
-├── src/
-│   ├── components/
-│   │   └── Todo.jsx
-│   │
-│   ├── hoc/
-│   │   └── withLogger.jsx
-│   │
-│   ├── App.jsx
-│   ├── App.css
-│   └── main.jsx
-│
-├── index.html
-└── package.json
-3. Create HOC – withLogger.jsx
+
+C:\>npm create vite@latest hoc-todo -- --template react
+C:\>cd hoc-todo
+C:\hoc-todo>npm install
+C:\hoc-todo>npm install react@19 react-dom@19
+C:\hoc-todo>code .
 src/hoc/withLogger.jsx
 import { useEffect } from "react";
-
+ 
 const withLogger = (WrappedComponent) => {
-
-  return function LoggerComponent(props) {
-
-    useEffect(() => {
-      console.log("Component Mounted");
-
-      return () => {
-        console.log("Component Unmounted");
-      };
-    }, []);
-
-    const logAction = (action) => {
-      console.log("User Action:", action);
-    };
-
-    return (
-      <WrappedComponent
-        {...props}
-        logAction={logAction}
-      />
-    );
-  };
+ 
+  return function LoggerComponent(props) {
+ 
+    useEffect(() => {
+      console.log("Component Mounted");
+ 
+      return () => {
+        console.log("Component Unmounted");
+      };
+    }, []);
+ 
+    const logAction = (action) => {
+      console.log("User Action:", action);
+    };
+ 
+    return (
+      <WrappedComponent
+        {...props}
+        logAction={logAction}
+      />
+    );
+  };
 };
-
+ 
 export default withLogger;
-Explanation:
-	withLogger is a Higher-Order Component.
-	It accepts another component as an argument.
-	It returns a new component.
-	useEffect() logs component mounting and unmounting.
-	logAction() tracks user activities.
-4. Create Todo Component
+
 src/components/Todo.jsx
 import { useState } from "react";
-
+ 
 function Todo({ logAction }) {
-
-  const [task, setTask] = useState("");
-  const [todos, setTodos] = useState([]);
-
-  const addTodo = () => {
-
-    if (task.trim() === "") return;
-
-    const newTodo = {
-      id: Date.now(),
-      text: task
-    };
-
-    setTodos([...todos, newTodo]);
-
-    logAction("Added: " + task);
-
-    setTask("");
-  };
-
-  const deleteTodo = (id) => {
-
-    const selectedTodo = todos.find(
-      (todo) => todo.id === id
-    );
-
-    setTodos(
-      todos.filter((todo) => todo.id !== id)
-    );
-
-    logAction("Deleted: " + selectedTodo.text);
-  };
-
-  return (
-    <div className="todo-container">
-
-      <h2>React 19 ToDo App</h2>
-
-      <div className="input-section">
-
-        <input
-          type="text"
-          placeholder="Enter your task"
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-        />
-
-        <button onClick={addTodo}>
-          Add Task
-        </button>
-
-      </div>
-
-      <ul>
-        {todos.map((todo) => (
-
-          <li key={todo.id}>
-
-            {todo.text}
-
-            <button
-              className="delete-btn"
-              onClick={() => deleteTodo(todo.id)}
-            >
-              Delete
-            </button>
-
-          </li>
-
-        ))}
-      </ul>
-
-      <h4>Total Tasks: {todos.length}</h4>
-
-    </div>
-  );
+ 
+  const [task, setTask] = useState("");
+  const [todos, setTodos] = useState([]);
+ 
+  const addTodo = () => {
+ 
+    if (task.trim() === "") return;
+ 
+    const newTodo = {
+      id: Date.now(),
+      text: task
+    };
+ 
+    setTodos([...todos, newTodo]);
+ 
+    logAction("Added: " + task);
+ 
+    setTask("");
+  };
+ 
+  const deleteTodo = (id) => {
+ 
+    const selectedTodo = todos.find(
+      (todo) => todo.id === id
+    );
+ 
+    setTodos(
+      todos.filter((todo) => todo.id !== id)
+    );
+ 
+    logAction("Deleted: " + selectedTodo.text);
+  };
+ 
+  return (
+    <div className="todo-container">
+ 
+      <h2>React 19 ToDo App</h2>
+ 
+      <div className="input-section">
+ 
+        <input type="text" placeholder="Enter your task"
+          value={task} onChange={(e) => setTask(e.target.value)} />
+ 
+        <button onClick={addTodo}> Add Task </button>
+ 
+      </div>
+ 
+      <ul>
+        {todos.map((todo) => (
+ 
+          <li key={todo.id}>
+ 
+            {todo.text}
+ 
+            <button className="delete-btn"
+              onClick={() => deleteTodo(todo.id)} >
+              Delete
+            </button>
+ 
+          </li>
+ 
+        ))}
+      </ul>
+ 
+      <h4>Total Tasks: {todos.length}</h4>
+ 
+    </div>
+  );
 }
-
+ 
 export default Todo;
-5. Apply HOC in App.jsx
+
 src/App.jsx
 import Todo from "./components/Todo";
 import withLogger from "./hoc/withLogger";
 import "./App.css";
-
+ 
 // Applying HOC
 const TodoWithLogger = withLogger(Todo);
-
+ 
 function App() {
-
-  return (
-    <div>
-      <TodoWithLogger />
-    </div>
-  );
+ 
+  return (
+    <div>
+      <TodoWithLogger />
+    </div>
+  );
 }
-
+ 
 export default App;
-6. CSS styling
+
 src/App.css
 * {
-  box-sizing: border-box;
+  box-sizing: border-box;
 }
-
+ 
 body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef2f7;
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
 }
-
+ 
 .todo-container {
-  width: 450px;
-  margin: 80px auto;
-  padding: 25px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px #0002;
+  width: 450px;
+  margin: 80px auto;
+  padding: 25px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px #0002;
 }
-
+ 
 h2 {
-  text-align: center;
-  color: #2563eb;
+  text-align: center;
+  color: #2563eb;
 }
-
+ 
 .input-section {
-  display: flex;
-  gap: 10px;
+  display: flex;
+  gap: 10px;
 }
-
+ 
 input {
-  flex: 1;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
 }
-
+ 
 button {
-  padding: 10px 15px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
+  padding: 10px 15px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
 }
-
+ 
 li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px;
-  margin-top: 10px;
-  background: #f1f5f9;
-  border-radius: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  margin-top: 10px;
+  background: #f1f5f9;
+  border-radius: 5px;
 }
-
+ 
 .delete-btn {
-  background: #dc2626;
+  background: #dc2626;
 }
-
+ 
 h4 {
-  text-align: center;
+  text-align: center;
 }
-7. main.jsx
+main.jsx
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-
+ 
 ReactDOM.createRoot(
-  document.getElementById("root")
+  document.getElementById("root")
 ).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
 );
-8. Application output
 
-9. Understand the HOC execution flow
-
-10. Test the application
-1.	Enter a task: Learn React 19.
-2.	Click Add Task.
-3.	Open browser Developer Tools (F12).
-4.	Select Console.
-5.	Check the logged message.
-6.	Delete the task and observe the console again.
-Example console output:
-Component Mounted
-User Action: Added: Learn React 19
-User Action: Deleted: Learn React 19
-Note: React StrictMode may cause mount and cleanup logs to appear more than once during development.
-11. Concepts demonstrated
-Concept	Purpose
-HOC	Reuse component functionality
-useState	Manage Todo tasks
-useEffect	Track component lifecycle
-Props	Pass logging functionality
-map()	Display Todo list
-filter()	Delete Todo tasks
-Spread operator	Update array state
