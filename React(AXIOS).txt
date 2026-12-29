@@ -1,0 +1,506 @@
+React 19 + Axios – Complete Practical Example
+Let&apos;s create a React 19 application using Axios to fetch, insert, update and delete data from a REST API.
+We will use JSONPlaceholder, a free fake REST API, to demonstrate CRUD operations.
+claude-cookbooks/coding/prompting_for_frontend_aesthetics.ipynb at main · anthropics/claude-cookbooks · GitHub
+github.com
+1. What we are going to build
+A User Management Application with these features:
+1.	Display all users (GET).
+2.	Add a new user (POST).
+3.	Edit user details (PUT).
+4.	Delete a user (DELETE).
+5.	Display loading and error messages.
+2. Create React 19 project
+Open CMD or PowerShell:
+npm create vite@latest axios-demo -- --template react
+cd axios-demo
+npm install
+npm install react@19 react-dom@19 axios
+code .
+Run the project:
+npm run dev
+3. Project structure
+axios-demo/
+│
+├── src/
+│   ├── services/
+│   │   └── userService.js
+│   │
+│   ├── App.jsx
+│   ├── App.css
+│   └── main.jsx
+│
+├── index.html
+└── package.json
+4. Create Axios service
+File: src/services/userService.js
+This file handles all API communication.
+import axios from "axios";
+ 
+const API_URL = "https://jsonplaceholder.typicode.com/users";
+ 
+// GET - Fetch all users
+export const getUsers = async () => {
+ 
+    const response = await axios.get(API_URL);
+ 
+    return response.data;
+};
+ 
+ 
+// POST - Add new user
+export const addUser = async (user) => {
+ 
+    const response = await axios.post(API_URL, user);
+ 
+    return response.data;
+};
+ 
+ 
+// PUT - Update user
+export const updateUser = async (id, user) => {
+ 
+    const response = await axios.put(
+        `${API_URL}/${id}`,
+        user
+    );
+ 
+    return response.data;
+};
+ 
+ 
+// DELETE - Delete user
+export const deleteUser = async (id) => {
+ 
+    const response = await axios.delete(
+        `${API_URL}/${id}`
+    );
+ 
+    return response.data;
+};
+5. Create App.jsx
+File: src/App.jsx
+import { useEffect, useState } from "react";
+ 
+import {
+    getUsers,
+    addUser,
+    updateUser,
+    deleteUser
+} from "./services/userService";
+ 
+import "./App.css";
+ 
+function App() {
+ 
+    const [users, setUsers] = useState([]);
+ 
+    const [name, setName] = useState("");
+ 
+    const [email, setEmail] = useState("");
+ 
+    const [editingId, setEditingId] = useState(null);
+ 
+    const [loading, setLoading] = useState(true);
+ 
+    const [error, setError] = useState("");
+ 
+    // GET USERS
+    const fetchUsers = async () => {
+ 
+        try {
+ 
+            setLoading(true);
+            setError("");
+ 
+            const data = await getUsers();
+ 
+            setUsers(data);
+ 
+        } catch (error) {
+ 
+            setError("Unable to fetch users!");
+ 
+            console.log(error);
+ 
+        } finally {
+ 
+            setLoading(false);
+ 
+        }
+    };
+ 
+ 
+    useEffect(() => {
+ 
+        fetchUsers();
+ 
+    }, []);
+ 
+ 
+    // ADD / UPDATE USER
+    const handleSubmit = async (e) => {
+ 
+        e.preventDefault();
+ 
+        if (!name.trim() || !email.trim()) {
+            return;
+        }
+ 
+        const userData = {
+            name: name.trim(),
+            email: email.trim()
+        };
+ 
+        try {
+ 
+            if (editingId) {
+ 
+                const updatedUser = await updateUser(
+                    editingId,
+                    userData
+                );
+ 
+                setUsers((previous) =>
+                    previous.map((user) =>
+                        user.id === editingId
+                            ? { ...user, ...updatedUser }
+                            : user
+                    )
+                );
+ 
+            } else {
+ 
+                const newUser = await addUser(userData);
+ 
+                setUsers((previous) => [
+                    ...previous,
+                    newUser
+                ]);
+ 
+            }
+ 
+            setName("");
+            setEmail("");
+            setEditingId(null);
+ 
+        } catch (error) {
+ 
+            setError("Unable to save user!");
+ 
+            console.log(error);
+ 
+        }
+ 
+    };
+ 
+ 
+    // EDIT USER
+    const handleEdit = (user) => {
+ 
+        setName(user.name);
+ 
+        setEmail(user.email);
+ 
+        setEditingId(user.id);
+ 
+    };
+ 
+ 
+    // DELETE USER
+    const handleDelete = async (id) => {
+ 
+        try {
+ 
+            await deleteUser(id);
+ 
+            setUsers((previous) =>
+                previous.filter((user) => user.id !== id)
+            );
+ 
+        } catch (error) {
+ 
+            setError("Unable to delete user!");
+ 
+            console.log(error);
+ 
+        }
+ 
+    };
+ 
+ 
+    // CANCEL EDIT
+    const handleCancel = () => {
+ 
+        setName("");
+ 
+        setEmail("");
+ 
+        setEditingId(null);
+ 
+    };
+ 
+ 
+    return (
+ 
+        <div className="container">
+ 
+            <h1>React 19 Axios CRUD</h1>
+ 
+            <p className="subtitle">
+                User Management Application
+            </p>
+ 
+ 
+            {/* USER FORM */}
+ 
+            <form onSubmit={handleSubmit}>
+ 
+                <input
+                    type="text"
+                    placeholder="Enter Name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                />
+ 
+                <input
+                    type="email"
+                    placeholder="Enter Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                />
+ 
+                <button type="submit">
+                    {editingId ? "Update User" : "Add User"}
+                </button>
+ 
+                {editingId && (
+ 
+                    <button
+                        type="button"
+                        className="cancel"
+                        onClick={handleCancel}
+                    >
+                        Cancel
+                    </button>
+ 
+                )}
+ 
+            </form>
+ 
+ 
+            {/* ERROR MESSAGE */}
+ 
+            {error && (
+                <p className="error">{error}</p>
+            )}
+ 
+ 
+            {/* USER LIST */}
+ 
+            <h2>Users List</h2>
+ 
+            {loading ? (
+ 
+                <p>Loading users...</p>
+ 
+            ) : (
+ 
+                <table>
+ 
+                    <thead>
+ 
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+ 
+                    </thead>
+ 
+                    <tbody>
+ 
+                        {users.map((user) => (
+ 
+                            <tr key={user.id}>
+ 
+                                <td>{user.id}</td>
+ 
+                                <td>{user.name}</td>
+ 
+                                <td>{user.email}</td>
+ 
+                                <td>
+ 
+                                    <button
+                                        className="edit"
+                                        onClick={() => handleEdit(user)}
+                                    >
+                                        Edit
+                                    </button>
+ 
+                                    <button
+                                        className="delete"
+                                        onClick={() => handleDelete(user.id)}
+                                    >
+                                        Delete
+                                    </button>
+ 
+                                </td>
+ 
+                            </tr>
+ 
+                        ))}
+ 
+                    </tbody>
+ 
+                </table>
+ 
+            )}
+ 
+        </div>
+ 
+    );
+ 
+}
+ 
+export default App;
+6. Create CSS
+File: src/App.css
+* {
+    box-sizing: border-box;
+}
+ 
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+}
+ 
+.container {
+    max-width: 1000px;
+    margin: 50px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #00000015;
+}
+ 
+h1 {
+    text-align: center;
+    color: #2563eb;
+}
+ 
+.subtitle {
+    text-align: center;
+    color: #64748b;
+    margin-bottom: 30px;
+}
+ 
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 30px;
+}
+ 
+input {
+    flex: 1;
+    min-width: 150px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+ 
+button {
+    padding: 11px 15px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+ 
+button:hover {
+    opacity: 0.85;
+}
+ 
+.cancel {
+    background: #64748b;
+}
+ 
+h2 {
+    color: #334155;
+}
+ 
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+ 
+th, td {
+    padding: 13px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+}
+ 
+th {
+    background: #2563eb;
+    color: white;
+}
+ 
+tr:nth-child(even) {
+    background: #f8fafc;
+}
+ 
+.edit {
+    background: #16a34a;
+    margin-right: 5px;
+}
+ 
+.delete {
+    background: #dc2626;
+}
+ 
+.error {
+    color: #dc2626;
+    background: #fee2e2;
+    padding: 10px;
+    border-radius: 5px;
+}
+ 
+@media (max-width: 650px) {
+    .container {
+        margin: 15px;
+        padding: 15px;
+        overflow-x: auto;
+    }
+ 
+    table {
+        min-width: 600px;
+    }
+}
+7. main.jsx
+File: src/main.jsx
+import React from "react";
+ 
+import ReactDOM from "react-dom/client";
+ 
+import App from "./App";
+ 
+ReactDOM.createRoot(
+    document.getElementById("root")
+).render(
+ 
+    <React.StrictMode>
+        <App />
+    </React.StrictMode>
+ 
+);
+8. Application output
+GitHub - itsmaheshkariya/alpine_js_crud · GitHub
+github.com
