@@ -1,0 +1,1150 @@
+3. Create the project
+npm create vite@latest hoc-todo -- --template react
+cd hoc-todo
+npm install
+npm install react@19 react-dom@19
+npm run dev
+4. Project structure
+hoc-todo/
+│
+├── src/
+│   ├── components/
+│   │   ├── Todo.jsx
+│   │   ├── TodoForm.jsx
+│   │   ├── TodoList.jsx
+│   │   └── TodoStats.jsx
+│   │
+│   ├── hoc/
+│   │   └── withLogger.jsx
+│   │
+│   ├── App.jsx
+│   ├── App.css
+│   └── main.jsx
+│
+├── index.html
+└── package.json
+5. Complete source code
+File 1: src/hoc/withLogger.jsx
+This is our Higher-Order Component. It adds logging functionality to any component without modifying the original component.
+import { useEffect } from "react";
+
+const withLogger = (WrappedComponent) => {
+
+  function LoggerComponent(props) {
+
+    useEffect(() => {
+
+      console.log(
+        `${WrappedComponent.name} Mounted`
+      );
+
+      return () => {
+        console.log(
+          `${WrappedComponent.name} Unmounted`
+        );
+      };
+
+    }, []);
+
+    const logAction = (action) => {
+      console.log(
+        `[TODO LOG] ${new Date().toLocaleString()} : ${action}`
+      );
+    };
+
+    return (
+      <WrappedComponent
+        {...props}
+        logAction={logAction}
+      />
+    );
+  }
+
+  LoggerComponent.displayName =
+    `withLogger(${WrappedComponent.displayName || WrappedComponent.name})`;
+
+  return LoggerComponent;
+};
+
+export default withLogger;
+File 2: src/components/TodoForm.jsx
+Handles adding and editing tasks.
+import { useEffect, useState } from "react";
+
+function TodoForm({ onAdd, editingTask, onUpdate, onCancel }) {
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState("Medium");
+  const [dueDate, setDueDate] = useState("");
+
+  useEffect(() => {
+
+    if (editingTask) {
+      setTitle(editingTask.title);
+      setDescription(editingTask.description);
+      setPriority(editingTask.priority);
+      setDueDate(editingTask.dueDate || "");
+    } else {
+      setTitle("");
+      setDescription("");
+      setPriority("Medium");
+      setDueDate("");
+    }
+
+  }, [editingTask]);
+
+  const handleSubmit = (e) => {
+
+    e.preventDefault();
+
+    if (!title.trim()) return;
+
+    const taskData = {
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      dueDate
+    };
+
+    if (editingTask) {
+      onUpdate(editingTask.id, taskData);
+    } else {
+      onAdd(taskData);
+    }
+
+    setTitle("");
+    setDescription("");
+    setPriority("Medium");
+    setDueDate("");
+  };
+
+  return (
+    <form className="todo-form" onSubmit={handleSubmit}>
+
+      <h3>
+        {editingTask ? "Edit Task" : "Create New Task"}
+      </h3>
+
+      <label>Task Title</label>
+
+      <input
+        type="text"
+        placeholder="Enter task title..."
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        required
+      />
+
+      <label>Description</label>
+
+      <textarea
+        placeholder="Enter task description..."
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        rows="3"
+      />
+
+      <div className="form-row">
+
+        <div>
+          <label>Priority</label>
+
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+          >
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Due Date</label>
+
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
+
+      </div>
+
+      <div className="form-buttons">
+
+        <button type="submit" className="primary-btn">
+          {editingTask ? "Update Task" : "Add Task"}
+        </button>
+
+        {editingTask && (
+          <button
+            type="button"
+            className="cancel-btn"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+        )}
+
+      </div>
+
+    </form>
+  );
+}
+
+export default TodoForm;
+File 3: src/components/TodoStats.jsx
+Displays task statistics and completion progress.
+function TodoStats({ todos }) {
+
+  const total = todos.length;
+
+  const completed = todos.filter(
+    (todo) => todo.completed
+  ).length;
+
+  const pending = total - completed;
+
+  const percentage = total === 0
+    ? 0
+    : Math.round((completed / total) * 100);
+
+  return (
+    <div className="stats-container">
+
+      <div className="stat-card">
+        <span>Total Tasks</span>
+        <h2>{total}</h2>
+      </div>
+
+      <div className="stat-card">
+        <span>Completed</span>
+        <h2 className="green">{completed}</h2>
+      </div>
+
+      <div className="stat-card">
+        <span>Pending</span>
+        <h2 className="orange">{pending}</h2>
+      </div>
+
+      <div className="stat-card">
+        <span>Progress</span>
+        <h2>{percentage}%</h2>
+      </div>
+
+      <div className="progress-container">
+        <div
+          className="progress-bar"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+
+    </div>
+  );
+}
+
+export default TodoStats;
+File 4: src/components/TodoList.jsx
+Displays tasks and provides edit, delete and completion operations.
+function TodoList({
+  todos,
+  onDelete,
+  onEdit,
+  onToggle
+}) {
+
+  if (todos.length === 0) {
+    return (
+      <div className="empty-message">
+        <h3>No tasks found!</h3>
+        <p>Add a new task or change your search filter.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="todo-list">
+
+      {todos.map((todo) => (
+
+        <div
+          className={`todo-item ${todo.completed ? "completed" : ""}`}
+          key={todo.id}
+        >
+
+          <div className="todo-main">
+
+            <input
+              type="checkbox"
+              checked={todo.completed}
+              onChange={() => onToggle(todo.id)}
+              aria-label={`Complete ${todo.title}`}
+            />
+
+            <div className="todo-details">
+
+              <h3>{todo.title}</h3>
+
+              <p>{todo.description || "No description"}</p>
+
+              <div className="todo-meta">
+
+                <span className={`priority ${todo.priority.toLowerCase()}`}>
+                  {todo.priority}
+                </span>
+
+                {todo.dueDate && (
+                  <span className="due-date">
+                    Due: {todo.dueDate}
+                  </span>
+                )}
+
+                <span className="created-date">
+                  {new Date(todo.createdAt).toLocaleDateString()}
+                </span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div className="todo-actions">
+
+            <button
+              className="edit-btn"
+              onClick={() => onEdit(todo)}
+              disabled={todo.completed}
+            >
+              Edit
+            </button>
+
+            <button
+              className="delete-btn"
+              onClick={() => onDelete(todo.id)}
+            >
+              Delete
+            </button>
+
+          </div>
+
+        </div>
+
+      ))}
+
+    </div>
+  );
+}
+
+export default TodoList;
+File 5: src/components/Todo.jsx
+This is the main application component. It manages the task state and connects all child components.
+import { useEffect, useState } from "react";
+
+import TodoForm from "./TodoForm";
+import TodoList from "./TodoList";
+import TodoStats from "./TodoStats";
+
+function Todo({ logAction }) {
+
+  // Load saved tasks from LocalStorage
+  const [todos, setTodos] = useState(() => {
+
+    try {
+      const savedTodos = localStorage.getItem("react19-todos");
+
+      return savedTodos
+        ? JSON.parse(savedTodos)
+        : [];
+
+    } catch (error) {
+      console.error("Unable to load tasks:", error);
+      return [];
+    }
+
+  });
+
+  const [editingTask, setEditingTask] = useState(null);
+
+  const [search, setSearch] = useState("");
+
+  const [filter, setFilter] = useState("All");
+
+  const [sortBy, setSortBy] = useState("Newest");
+
+  // Save tasks whenever state changes
+  useEffect(() => {
+
+    localStorage.setItem(
+      "react19-todos",
+      JSON.stringify(todos)
+    );
+
+  }, [todos]);
+
+  // Add task
+  const addTodo = (taskData) => {
+
+    const newTodo = {
+      id: crypto.randomUUID(),
+      ...taskData,
+      completed: false,
+      createdAt: new Date().toISOString()
+    };
+
+    setTodos((previous) => [
+      newTodo,
+      ...previous
+    ]);
+
+    logAction(`Added task: ${newTodo.title}`);
+  };
+
+  // Update task
+  const updateTodo = (id, updatedData) => {
+
+    setTodos((previous) =>
+      previous.map((todo) =>
+        todo.id === id
+          ? { ...todo, ...updatedData }
+          : todo
+      )
+    );
+
+    logAction(`Updated task: ${updatedData.title}`);
+
+    setEditingTask(null);
+  };
+
+  // Delete task
+  const deleteTodo = (id) => {
+
+    const selectedTask = todos.find(
+      (todo) => todo.id === id
+    );
+
+    if (!selectedTask) return;
+
+    setTodos((previous) =>
+      previous.filter((todo) => todo.id !== id)
+    );
+
+    logAction(`Deleted task: ${selectedTask.title}`);
+
+    if (editingTask?.id === id) {
+      setEditingTask(null);
+    }
+  };
+
+  // Complete / Pending task
+  const toggleTodo = (id) => {
+
+    const selectedTask = todos.find(
+      (todo) => todo.id === id
+    );
+
+    if (!selectedTask) return;
+
+    setTodos((previous) =>
+      previous.map((todo) =>
+        todo.id === id
+          ? { ...todo, completed: !todo.completed }
+          : todo
+      )
+    );
+
+    logAction(
+      `${selectedTask.completed ? "Reopened" : "Completed"} task: ${selectedTask.title}`
+    );
+  };
+
+  // Filter tasks
+  let filteredTodos = todos.filter((todo) => {
+
+    const matchesSearch =
+      todo.title.toLowerCase().includes(search.toLowerCase()) ||
+      todo.description.toLowerCase().includes(search.toLowerCase());
+
+    const matchesFilter =
+      filter === "All" ||
+      (filter === "Completed" && todo.completed) ||
+      (filter === "Pending" && !todo.completed);
+
+    return matchesSearch && matchesFilter;
+
+  });
+
+  // Sort tasks
+  filteredTodos = [...filteredTodos].sort((a, b) => {
+
+    if (sortBy === "Newest") {
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    }
+
+    if (sortBy === "Oldest") {
+      return new Date(a.createdAt) - new Date(b.createdAt);
+    }
+
+    const priorityOrder = {
+      High: 1,
+      Medium: 2,
+      Low: 3
+    };
+
+    if (sortBy === "Priority") {
+      return priorityOrder[a.priority] - priorityOrder[b.priority];
+    }
+
+    return 0;
+
+  });
+
+  // Clear completed tasks
+  const clearCompleted = () => {
+
+    const completedCount = todos.filter(
+      (todo) => todo.completed
+    ).length;
+
+    if (completedCount === 0) return;
+
+    setTodos((previous) =>
+      previous.filter((todo) => !todo.completed)
+    );
+
+    logAction(`Cleared ${completedCount} completed tasks`);
+  };
+
+  return (
+
+    <div className="dashboard">
+
+      <header className="header">
+
+        <div>
+          <h1>Task Manager</h1>
+          <p>Organize your work. Achieve your goals.</p>
+        </div>
+
+        <span className="version">React 19 + HOC</span>
+
+      </header>
+
+      <TodoStats todos={todos} />
+
+      <div className="main-content">
+
+        <section className="form-section">
+
+          <TodoForm
+            onAdd={addTodo}
+            editingTask={editingTask}
+            onUpdate={updateTodo}
+            onCancel={() => setEditingTask(null)}
+          />
+
+        </section>
+
+        <section className="tasks-section">
+
+          <div className="tasks-header">
+
+            <h2>My Tasks</h2>
+
+            <button
+              className="clear-btn"
+              onClick={clearCompleted}
+              disabled={!todos.some((todo) => todo.completed)}
+            >
+              Clear Completed
+            </button>
+
+          </div>
+
+          <div className="toolbar">
+
+            <input
+              type="search"
+              placeholder="Search tasks..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="All">All Tasks</option>
+              <option value="Pending">Pending</option>
+              <option value="Completed">Completed</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="Newest">Newest First</option>
+              <option value="Oldest">Oldest First</option>
+              <option value="Priority">Priority</option>
+            </select>
+
+          </div>
+
+          <TodoList
+            todos={filteredTodos}
+            onDelete={deleteTodo}
+            onEdit={setEditingTask}
+            onToggle={toggleTodo}
+          />
+
+          <div className="footer">
+            Showing {filteredTodos.length} of {todos.length} tasks
+          </div>
+
+        </section>
+
+      </div>
+
+    </div>
+  );
+}
+
+export default Todo;
+File 6: src/App.jsx
+Apply the HOC to the Todo component.
+import Todo from "./components/Todo";
+import withLogger from "./hoc/withLogger";
+
+import "./App.css";
+
+// HOC wrapping
+const TodoWithLogger = withLogger(Todo);
+
+function App() {
+
+  return (
+    <div className="app">
+      <TodoWithLogger />
+    </div>
+  );
+
+}
+
+export default App;
+Important HOC concept:
+const TodoWithLogger = withLogger(Todo);
+Here:
+	Todo is the original component.
+	withLogger is the Higher-Order Component.
+	TodoWithLogger is the enhanced component.
+	logAction is injected as a prop.
+File 7: src/App.css
+Complete responsive dashboard styling.
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.app {
+  min-height: 100vh;
+  padding: 35px 20px;
+}
+
+.dashboard {
+  max-width: 1200px;
+  margin: auto;
+}
+
+/* HEADER */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.header h1 {
+  font-size: 30px;
+  color: #1e40af;
+  margin-bottom: 8px;
+}
+
+.header p {
+  color: #64748b;
+}
+
+.version {
+  background: #dbeafe;
+  color: #1d4ed8;
+  padding: 10px 15px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* STATISTICS */
+
+.stats-container {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #00000008;
+}
+
+.stat-card span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.stat-card h2 {
+  margin-top: 12px;
+  font-size: 28px;
+}
+
+.green {
+  color: #16a34a;
+}
+
+.orange {
+  color: #ea580c;
+}
+
+.progress-container {
+  grid-column: 1 / -1;
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+/* MAIN CONTENT */
+
+.main-content {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 25px;
+  align-items: start;
+}
+
+.form-section,
+.tasks-section {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #00000008;
+}
+
+/* FORM */
+
+.todo-form h3 {
+  margin-bottom: 22px;
+  color: #1e40af;
+  font-size: 20px;
+}
+
+.todo-form label {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  margin: 15px 0 8px;
+}
+
+.todo-form input,
+.todo-form textarea,
+.todo-form select,
+.toolbar input,
+.toolbar select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  outline: none;
+  background: white;
+}
+
+.todo-form input:focus,
+.todo-form textarea:focus,
+.todo-form select:focus,
+.toolbar input:focus,
+.toolbar select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px #2563eb20;
+}
+
+.todo-form textarea {
+  resize: vertical;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.primary-btn,
+.cancel-btn {
+  border: none;
+  padding: 12px;
+  border-radius: 7px;
+  font-weight: bold;
+}
+
+.primary-btn {
+  background: #2563eb;
+  color: white;
+  flex: 1;
+}
+
+.primary-btn:hover {
+  background: #1d4ed8;
+}
+
+.cancel-btn {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+/* TASK HEADER */
+
+.tasks-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.tasks-header h2 {
+  font-size: 21px;
+}
+
+.clear-btn {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* TOOLBAR */
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr 140px 150px;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+/* TASK ITEM */
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.todo-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  transition: 0.2s;
+}
+
+.todo-item:hover {
+  border-color: #93c5fd;
+  transform: translateY(-2px);
+}
+
+.todo-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.todo-main input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.todo-details h3 {
+  font-size: 15px;
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+
+.todo-details p {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.completed .todo-details h3 {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.todo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+}
+
+.priority {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+.priority.high {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.priority.medium {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.priority.low {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.due-date,
+.created-date {
+  color: #64748b;
+}
+
+/* ACTION BUTTONS */
+
+.todo-actions {
+  display: flex;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.edit-btn,
+.delete-btn {
+  padding: 8px 11px;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-size: 12px;
+}
+
+.edit-btn {
+  background: #2563eb;
+}
+
+.delete-btn {
+  background: #dc2626;
+}
+
+/* EMPTY MESSAGE */
+
+.empty-message {
+  text-align: center;
+  padding: 45px 10px;
+  color: #64748b;
+}
+
+.empty-message h3 {
+  margin-bottom: 10px;
+  color: #334155;
+}
+
+/* FOOTER */
+
+.footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 900px) {
+
+  .main-content {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-container {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .app {
+    padding: 18px 12px;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header h1 {
+    font-size: 25px;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .todo-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .todo-actions {
+    align-self: flex-end;
+  }
+
+  .tasks-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+}
+File 8: src/main.jsx
+import React from "react";
+import ReactDOM from "react-dom/client";
+
+import App from "./App";
+
+ReactDOM.createRoot(
+  document.getElementById("root")
+).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+File 9: index.html
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <meta
+    name="description"
+    content="React 19 ToDo Task Management Application using Higher Order Components"
+  />
+
+  <title>React 19 HOC - Task Manager</title>
+</head>
+
+<body>
+
+  <div id="root"></div>
+
+  <script
+    type="module"
+    src="/src/main.jsx"
+  ></script>
+
+</body>
+
+</html>
+6. package.json
+Your Vite-generated package.json should contain the following dependencies and scripts:
+{
+  "name": "hoc-todo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "latest",
+    "vite": "latest"
+  }
+}
+If you change package.json, run:
+npm install
+7. Run the application
+Open the terminal inside VS Code:
+npm run dev
+Build for production:
+npm run build
