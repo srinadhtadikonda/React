@@ -1,0 +1,1126 @@
+npm create vite@latest tanstack-student -- --template react
+cd tanstack-student
+npm install
+npm install @tanstack/react-table@8
+npm run dev
+src/main.jsx
+
+import React from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.jsx";
+import "./App.css";
+createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+
+
+
+
+src/components/StudentForm.jsx
+This component handles adding and editing student information.
+
+import { useEffect, useState } from "react";
+
+function StudentForm({
+  onSave,
+  editingStudent,
+  onCancel
+}) {
+
+  const [formData, setFormData] = useState({
+    name: "",
+    course: "React",
+    marks: "",
+    city: ""
+  });
+
+  // Load student details while editing
+  useEffect(() => {
+
+    if (editingStudent) {
+
+      setFormData({
+        name: editingStudent.name,
+        course: editingStudent.course,
+        marks: String(editingStudent.marks),
+        city: editingStudent.city
+      });
+
+    } else {
+
+      setFormData({
+        name: "",
+        course: "React",
+        marks: "",
+        city: ""
+      });
+
+    }
+
+  }, [editingStudent]);
+
+  // Handle input changes
+  function handleChange(e) {
+
+    const { name, value } = e.target;
+
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+
+  }
+
+  // Submit form
+  function handleSubmit(e) {
+
+    e.preventDefault();
+
+    if (
+      !formData.name.trim() ||
+      !formData.city.trim() ||
+      formData.marks === ""
+    ) {
+
+      alert("Please fill all fields");
+      return;
+
+    }
+
+    const marks = Number(formData.marks);
+
+    if (!Number.isFinite(marks) || marks < 0 || marks > 100) {
+
+      alert("Marks must be between 0 and 100");
+      return;
+
+    }
+
+    onSave({
+      ...formData,
+      marks
+    });
+
+  }
+
+  return (
+
+    <div className="form-section">
+
+      <h2>
+        {editingStudent
+          ? "Edit Student"
+          : "Add New Student"}
+      </h2>
+
+      <form onSubmit={handleSubmit}>
+
+        <input
+          type="text"
+          name="name"
+          placeholder="Student Name"
+          value={formData.name}
+          onChange={handleChange}
+          required
+        />
+
+        <select
+          name="course"
+          value={formData.course}
+          onChange={handleChange}
+        >
+
+          <option value="React">React</option>
+          <option value="Python">Python</option>
+          <option value="Java">Java</option>
+          <option value="Angular">Angular</option>
+
+        </select>
+
+        <input
+          type="number"
+          name="marks"
+          placeholder="Marks"
+          min="0"
+          max="100"
+          value={formData.marks}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          type="text"
+          name="city"
+          placeholder="City"
+          value={formData.city}
+          onChange={handleChange}
+          required
+        />
+
+        <button type="submit" className="save-btn">
+
+          {editingStudent
+            ? "Update Student"
+            : "Add Student"}
+
+        </button>
+
+        {editingStudent && (
+
+          <button
+            type="button"
+            className="cancel-btn"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+
+        )}
+
+      </form>
+
+    </div>
+
+  );
+
+}
+
+export default StudentForm;
+
+
+
+src/components/StudentTable.jsx
+
+
+
+"use no memo";
+
+import { useMemo, useState } from "react";
+
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  flexRender
+} from "@tanstack/react-table";
+
+function StudentTable({ data, onEdit, onDelete }) {
+
+  // Table states
+  const [sorting, setSorting] = useState([]);
+
+  const [globalFilter, setGlobalFilter] = useState("");
+
+  const [columnFilters, setColumnFilters] = useState([]);
+
+  const [rowSelection, setRowSelection] = useState({});
+
+  // Define table columns
+  const columns = useMemo(() => [
+
+    {
+      id: "select",
+
+      header: ({ table }) => (
+
+        <input
+          type="checkbox"
+          checked={table.getIsAllPageRowsSelected()}
+          ref={el => {
+            if (el) {
+              el.indeterminate =
+                table.getIsSomePageRowsSelected();
+            }
+          }}
+          onChange={
+            table.getToggleAllPageRowsSelectedHandler()
+          }
+        />
+
+      ),
+
+      cell: ({ row }) => (
+
+        <input
+          type="checkbox"
+          checked={row.getIsSelected()}
+          onChange={row.getToggleSelectedHandler()}
+        />
+
+      ),
+
+      enableSorting: false
+
+    },
+
+    {
+      accessorKey: "id",
+      header: "ID"
+    },
+
+    {
+      accessorKey: "name",
+      header: "Student Name"
+    },
+
+    {
+      accessorKey: "course",
+      header: "Course"
+    },
+
+    {
+      accessorKey: "marks",
+      header: "Marks"
+    },
+
+    {
+      accessorKey: "city",
+      header: "City"
+    },
+
+    {
+      id: "actions",
+
+      header: "Actions",
+
+      enableSorting: false,
+
+      cell: ({ row }) => (
+
+        <div className="action-buttons">
+
+          <button
+            className="edit-btn"
+            onClick={() => onEdit(row.original)}
+          >
+            Edit
+          </button>
+
+          <button
+            className="delete-btn"
+            onClick={() => onDelete(row.original.id)}
+          >
+            Delete
+          </button>
+
+        </div>
+
+      )
+
+    }
+
+  ], [onEdit, onDelete]);
+
+  // Initialize TanStack Table
+  const table = useReactTable({
+
+    data,
+    columns,
+
+    state: {
+      sorting,
+      globalFilter,
+      columnFilters,
+      rowSelection
+    },
+
+    onSortingChange: setSorting,
+
+    onGlobalFilterChange: setGlobalFilter,
+
+    onColumnFiltersChange: setColumnFilters,
+
+    onRowSelectionChange: setRowSelection,
+
+    enableRowSelection: true,
+
+    getCoreRowModel: getCoreRowModel(),
+
+    getSortedRowModel: getSortedRowModel(),
+
+    getFilteredRowModel: getFilteredRowModel(),
+
+    getPaginationRowModel: getPaginationRowModel()
+
+  });
+
+  return (
+
+    <div className="table-section">
+
+      <h2>Student Records</h2>
+
+      {/* Search and Filter */}
+
+      <div className="table-controls">
+
+        <input
+          type="text"
+          placeholder="Search students..."
+          value={globalFilter}
+          onChange={e => setGlobalFilter(e.target.value)}
+        />
+
+        <select
+          value={
+            table.getColumn("course").getFilterValue() ?? ""
+          }
+          onChange={e =>
+            table.getColumn("course").setFilterValue(
+              e.target.value || undefined
+            )
+          }
+        >
+
+          <option value="">All Courses</option>
+          <option value="React">React</option>
+          <option value="Python">Python</option>
+          <option value="Java">Java</option>
+          <option value="Angular">Angular</option>
+
+        </select>
+
+        <button
+          className="clear-btn"
+          onClick={() => {
+            setGlobalFilter("");
+            setColumnFilters([]);
+            setSorting([]);
+          }}
+        >
+          Clear Filters
+        </button>
+
+      </div>
+
+      {/* Student Table */}
+
+      <div className="table-responsive">
+
+        <table>
+
+          <thead>
+
+            {table.getHeaderGroups().map(headerGroup => (
+
+              <tr key={headerGroup.id}>
+
+                {headerGroup.headers.map(header => (
+
+                  <th key={header.id}>
+
+                    {header.isPlaceholder ? null : (
+
+                      <div
+                        className={
+                          header.column.getCanSort()
+                            ? "sortable"
+                            : ""
+                        }
+                        onClick={
+                          header.column.getToggleSortingHandler()
+                        }
+                      >
+
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+
+                        {{
+                          asc: " ▲",
+                          desc: " ▼"
+                        }[header.column.getIsSorted()] ?? ""}
+
+                      </div>
+
+                    )}
+
+                  </th>
+
+                ))}
+
+              </tr>
+
+            ))}
+
+          </thead>
+
+          <tbody>
+
+            {table.getRowModel().rows.length > 0 ? (
+
+              table.getRowModel().rows.map(row => (
+
+                <tr key={row.id}>
+
+                  {row.getVisibleCells().map(cell => (
+
+                    <td key={cell.id}>
+
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
+
+                    </td>
+
+                  ))}
+
+                </tr>
+
+              ))
+
+            ) : (
+
+              <tr>
+
+                <td colSpan={columns.length}>
+                  No student records found.
+                </td>
+
+              </tr>
+
+            )}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      {/* Pagination */}
+
+      <div className="pagination">
+
+        <div className="record-info">
+
+          Showing{" "}
+
+          {table.getFilteredRowModel().rows.length === 0
+            ? 0
+            : table.getState().pagination.pageIndex *
+              table.getState().pagination.pageSize + 1}
+
+          {" "}to{" "}
+
+          {Math.min(
+            (table.getState().pagination.pageIndex + 1) *
+            table.getState().pagination.pageSize,
+
+            table.getFilteredRowModel().rows.length
+          )}
+
+          {" "}of{" "}
+
+          {table.getFilteredRowModel().rows.length} records
+
+        </div>
+
+        <div className="page-buttons">
+
+          <button
+            onClick={() => table.setPageIndex(0)}
+            disabled={!table.getCanPreviousPage()}
+          >
+            First
+          </button>
+
+          <button
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+          >
+            Previous
+          </button>
+
+          <span>
+
+            Page {table.getState().pagination.pageIndex + 1}
+
+            {" "}of{" "}
+
+            {Math.max(table.getPageCount(), 1)}
+
+          </span>
+
+          <button
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+          >
+            Next
+          </button>
+
+          <button
+            onClick={() =>
+              table.setPageIndex(
+                Math.max(0, table.getPageCount() - 1)
+              )
+            }
+            disabled={!table.getCanNextPage()}
+          >
+            Last
+          </button>
+
+        </div>
+
+        <select
+          value={table.getState().pagination.pageSize}
+          onChange={e =>
+            table.setPageSize(Number(e.target.value))
+          }
+        >
+
+          {[5, 10, 20, 50].map(size => (
+
+            <option key={size} value={size}>
+              Show {size}
+            </option>
+
+          ))}
+
+        </select>
+
+      </div>
+
+      <p className="selected-info">
+
+        Selected Students:{" "}
+
+        {table.getSelectedRowModel().rows.length}
+
+      </p>
+
+    </div>
+
+  );
+
+}
+
+export default StudentTable;
+
+
+src/App.jsx
+
+
+
+import { useState, useCallback } from "react";
+
+import StudentForm from "./components/StudentForm";
+
+import StudentTable from "./components/StudentTable";
+
+function App() {
+
+  // Initial student records
+  const [students, setStudents] = useState([
+
+    {
+      id: 1,
+      name: "Ravi",
+      course: "React",
+      marks: 85,
+      city: "Ongole"
+    },
+
+    {
+      id: 2,
+      name: "Sita",
+      course: "Python",
+      marks: 90,
+      city: "Guntur"
+    },
+
+    {
+      id: 3,
+      name: "Kiran",
+      course: "Java",
+      marks: 78,
+      city: "Vijayawada"
+    },
+
+    {
+      id: 4,
+      name: "Priya",
+      course: "Angular",
+      marks: 92,
+      city: "Ongole"
+    },
+
+    {
+      id: 5,
+      name: "Arun",
+      course: "React",
+      marks: 88,
+      city: "Nellore"
+    },
+
+    {
+      id: 6,
+      name: "Lakshmi",
+      course: "Python",
+      marks: 95,
+      city: "Ongole"
+    },
+
+    {
+      id: 7,
+      name: "Manoj",
+      course: "Java",
+      marks: 67,
+      city: "Chennai"
+    },
+
+    {
+      id: 8,
+      name: "Divya",
+      course: "Angular",
+      marks: 81,
+      city: "Hyderabad"
+    }
+
+  ]);
+
+  const [editingStudent, setEditingStudent] = useState(null);
+
+  // Add or update student
+  function saveStudent(student) {
+
+    if (editingStudent) {
+
+      setStudents(prev =>
+
+        prev.map(item =>
+
+          item.id === editingStudent.id
+
+            ? {
+                ...student,
+                id: editingStudent.id
+              }
+
+            : item
+
+        )
+
+      );
+
+      setEditingStudent(null);
+
+    } else {
+
+      const newStudent = {
+
+        ...student,
+
+        id: Math.max(0, ...students.map(s => s.id)) + 1
+
+      };
+
+      setStudents(prev => [...prev, newStudent]);
+
+    }
+
+  }
+
+  // Edit student
+  const editStudent = useCallback(student => {
+
+    setEditingStudent(student);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
+  }, []);
+
+  // Delete student
+  const deleteStudent = useCallback(id => {
+
+    if (window.confirm("Are you sure you want to delete this student?")) {
+
+      setStudents(prev =>
+
+        prev.filter(student => student.id !== id)
+
+      );
+
+      setEditingStudent(current =>
+
+        current?.id === id ? null : current
+
+      );
+
+    }
+
+  }, []);
+
+  // Dashboard calculations
+  const totalStudents = students.length;
+
+  const averageMarks = totalStudents
+
+    ? (
+        students.reduce(
+          (total, student) => total + student.marks,
+          0
+        ) / totalStudents
+      ).toFixed(2)
+
+    : "0.00";
+
+  const highestMarks = totalStudents
+
+    ? Math.max(...students.map(student => student.marks))
+
+    : 0;
+
+  return (
+
+    <div className="app-container">
+
+      {/* Header */}
+
+      <header>
+
+        <h1>Student Management System</h1>
+
+        <p>React 19 + TanStack Table v8</p>
+
+      </header>
+
+      {/* Dashboard */}
+
+      <div className="dashboard">
+
+        <div className="stat-card">
+
+          <h3>Total Students</h3>
+
+          <h2>{totalStudents}</h2>
+
+        </div>
+
+        <div className="stat-card">
+
+          <h3>Average Marks</h3>
+
+          <h2>{averageMarks}</h2>
+
+        </div>
+
+        <div className="stat-card">
+
+          <h3>Highest Marks</h3>
+
+          <h2>{highestMarks}</h2>
+
+        </div>
+
+      </div>
+
+      {/* Student Form */}
+
+      <StudentForm
+
+        onSave={saveStudent}
+
+        editingStudent={editingStudent}
+
+        onCancel={() => setEditingStudent(null)}
+
+      />
+
+      {/* Student Table */}
+
+      <StudentTable
+
+        data={students}
+
+        onEdit={editStudent}
+
+        onDelete={deleteStudent}
+
+      />
+
+      {/* Footer */}
+
+      <footer>
+
+        <p>
+          Student Management System | Developed using React 19
+        </p>
+
+      </footer>
+
+    </div>
+
+  );
+
+}
+
+export default App;
+
+
+
+src/App.css
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.app-container {
+  width: 95%;
+  max-width: 1300px;
+  margin: 25px auto;
+}
+
+/* Header */
+
+header {
+  text-align: center;
+  background: #172554;
+  color: white;
+  padding: 25px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+header h1 {
+  margin: 0;
+}
+
+/* Dashboard */
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 2px 8px #00000012;
+}
+
+.stat-card h2 {
+  color: #2563eb;
+  font-size: 30px;
+}
+
+/* Form and Table */
+
+.form-section,
+.table-section {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+  box-shadow: 0 2px 8px #00000012;
+}
+
+/* Form */
+
+.form-section form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+input,
+select {
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+}
+
+.form-section input,
+.form-section select {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* Buttons */
+
+button {
+  border: none;
+  border-radius: 5px;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.save-btn {
+  background: #2563eb;
+  color: white;
+}
+
+.cancel-btn {
+  background: #64748b;
+  color: white;
+}
+
+.edit-btn {
+  background: #0d9488;
+  color: white;
+}
+
+.delete-btn {
+  background: #dc2626;
+  color: white;
+}
+
+.clear-btn {
+  background: #475569;
+  color: white;
+}
+
+/* Search and Filter */
+
+.table-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.table-controls input {
+  flex: 1;
+  min-width: 200px;
+}
+
+/* Table */
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+th {
+  background: #172554;
+  color: white;
+  padding: 14px;
+}
+
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+tbody tr:hover {
+  background: #eff6ff;
+}
+
+.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Action buttons */
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* Pagination */
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-buttons button {
+  background: #2563eb;
+  color: white;
+}
+
+.selected-info {
+  color: #2563eb;
+  font-weight: bold;
+}
+
+/* Footer */
+
+footer {
+  text-align: center;
+  padding: 15px;
+  color: #64748b;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+}
+
+index.html
+File: index.html (project root)
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0" />
+
+  <title>Student Management System</title>
+</head>
+
+<body>
+
+  <div id="root"></div>
+
+  <script type="module" src="/src/main.jsx"></script>
+
+</body>
+
+</html>
+
+
